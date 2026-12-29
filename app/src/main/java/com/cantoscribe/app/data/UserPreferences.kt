@@ -26,6 +26,8 @@ data class UserSettings(
     val saveHistory: Boolean = true,
     val numThreads: Int = 4,
     val autoUnloadMinutes: Int = 2,
+    val checkUpdatesOnStartup: Boolean = true,
+    val dismissedUpdateTag: String = "",
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -40,6 +42,8 @@ class UserPreferencesRepository(private val context: Context) {
         val SAVE_HISTORY = booleanPreferencesKey("save_history")
         val NUM_THREADS = intPreferencesKey("num_threads")
         val AUTO_UNLOAD_MINUTES = intPreferencesKey("auto_unload_minutes")
+        val CHECK_UPDATES_ON_STARTUP = booleanPreferencesKey("check_updates_on_startup")
+        val DISMISSED_UPDATE_TAG = stringPreferencesKey("dismissed_update_tag")
     }
 
     val settings: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -53,6 +57,8 @@ class UserPreferencesRepository(private val context: Context) {
             saveHistory = prefs[Keys.SAVE_HISTORY] ?: true,
             numThreads = (prefs[Keys.NUM_THREADS] ?: 4).coerceIn(1, 8),
             autoUnloadMinutes = (prefs[Keys.AUTO_UNLOAD_MINUTES] ?: 2).coerceIn(0, 30),
+            checkUpdatesOnStartup = prefs[Keys.CHECK_UPDATES_ON_STARTUP] ?: true,
+            dismissedUpdateTag = prefs[Keys.DISMISSED_UPDATE_TAG] ?: "",
         )
     }
 
@@ -90,5 +96,13 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setAutoUnloadMinutes(minutes: Int) {
         context.dataStore.edit { it[Keys.AUTO_UNLOAD_MINUTES] = minutes.coerceIn(0, 30) }
+    }
+
+    suspend fun setCheckUpdatesOnStartup(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.CHECK_UPDATES_ON_STARTUP] = enabled }
+    }
+
+    suspend fun setDismissedUpdateTag(tag: String) {
+        context.dataStore.edit { it[Keys.DISMISSED_UPDATE_TAG] = tag }
     }
 }

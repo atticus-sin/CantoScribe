@@ -7,6 +7,7 @@ import com.cantoscribe.app.audio.AudioImporter
 import com.cantoscribe.app.data.CantoScribeDatabase
 import com.cantoscribe.app.data.UserPreferencesRepository
 import com.cantoscribe.app.model.ModelManager
+import com.cantoscribe.app.update.AppUpdateChecker
 
 class AppContainer(application: Application) {
     val preferences = UserPreferencesRepository(application)
@@ -15,6 +16,7 @@ class AppContainer(application: Application) {
     val modelManager = ModelManager(application)
     val audioImporter = AudioImporter(application)
     val transcriptionEngine = TranscriptionEngine(application, modelManager)
+    val updateChecker = AppUpdateChecker()
 }
 
 class CantoScribeApp : Application() {

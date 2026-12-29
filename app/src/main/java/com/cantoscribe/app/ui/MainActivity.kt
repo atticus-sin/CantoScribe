@@ -3,6 +3,7 @@ package com.cantoscribe.app.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -12,27 +13,50 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,15 +65,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.cantoscribe.app.BuildConfig
 import com.cantoscribe.app.model.AsrModelSpec
+import com.cantoscribe.app.ui.components.Formatters
 import com.cantoscribe.app.ui.screens.HistoryScreen
 import com.cantoscribe.app.ui.screens.ModelsScreen
 import com.cantoscribe.app.ui.screens.SettingsScreen
 import com.cantoscribe.app.ui.theme.CantoScribeTheme
+import com.cantoscribe.app.update.AppReleaseInfo
 
 class MainActivity : ComponentActivity() {
 
@@ -81,7 +110,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CantoScribeMainScreen(
     viewModel: MainViewModel,
@@ -100,6 +129,33 @@ private fun CantoScribeMainScreen(
     val isRecording by viewModel.isRecording.collectAsState()
     val recordingAmplitude by viewModel.recordingAmplitude.collectAsState()
     val storageStats by viewModel.storageStats.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
+
+    val openUrl: (String) -> Unit = { url ->
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure {
+            Toast.makeText(context, "Could not open browser for update", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    if (updateState.showPrompt && updateState.availableUpdate != null) {
+        UpdateAvailableDialog(
+            release = updateState.availableUpdate!!,
+            onDownload = {
+                val release = updateState.availableUpdate!!
+                viewModel.dismissUpdatePrompt(skipThisVersion = false)
+                openUrl(release.apkDownloadUrl ?: release.htmlUrl)
+            },
+            onViewReleaseNotes = {
+                val release = updateState.availableUpdate!!
+                viewModel.dismissUpdatePrompt(skipThisVersion = false)
+                openUrl(release.htmlUrl)
+            },
+            onSkipVersion = { viewModel.dismissUpdatePrompt(skipThisVersion = true) },
+            onDismiss = { viewModel.dismissUpdatePrompt(skipThisVersion = false) },
+        )
+    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -221,8 +277,8 @@ private fun CantoScribeMainScreen(
             }
         },
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
+            ShortNavigationBar {
+                ShortNavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = {
                         fabMenuExpanded = false
@@ -231,7 +287,7 @@ private fun CantoScribeMainScreen(
                     icon = { Icon(Icons.Rounded.History, contentDescription = null) },
                     label = { Text("History") },
                 )
-                NavigationBarItem(
+                ShortNavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = {
                         fabMenuExpanded = false
@@ -240,7 +296,7 @@ private fun CantoScribeMainScreen(
                     icon = { Icon(Icons.Rounded.Memory, contentDescription = null) },
                     label = { Text("Models") },
                 )
-                NavigationBarItem(
+                ShortNavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = {
                         fabMenuExpanded = false
@@ -299,6 +355,7 @@ private fun CantoScribeMainScreen(
             2 -> SettingsScreen(
                 settings = settings,
                 audioCacheBytes = storageStats.second,
+                updateState = updateState,
                 onLanguageModeChange = viewModel::setLanguageMode,
                 onScriptModeChange = viewModel::setScriptMode,
                 onEnablePunctuationChange = viewModel::setEnablePunctuation,
@@ -307,6 +364,9 @@ private fun CantoScribeMainScreen(
                 onSaveHistoryChange = viewModel::setSaveHistory,
                 onNumThreadsChange = viewModel::setNumThreads,
                 onAutoUnloadMinutesChange = viewModel::setAutoUnloadMinutes,
+                onCheckUpdatesOnStartupChange = viewModel::setCheckUpdatesOnStartup,
+                onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+                onShowUpdatePrompt = viewModel::showUpdatePrompt,
                 onUnloadModelsNow = viewModel::unloadModelsNow,
                 onClearAudioCache = viewModel::clearAudioCacheOnly,
                 onClearAllHistory = viewModel::clearAllHistory,
@@ -314,4 +374,113 @@ private fun CantoScribeMainScreen(
             )
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun UpdateAvailableDialog(
+    release: AppReleaseInfo,
+    onDownload: () -> Unit,
+    onViewReleaseNotes: () -> Unit,
+    onSkipVersion: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Surface(
+                shape = MaterialShapes.Cookie9Sided.toShape(),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        },
+        title = { Text("Update available") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = "v${BuildConfig.VERSION_NAME} → v${release.versionName}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                    release.apkSizeBytes?.let { bytes ->
+                        Text(
+                            text = Formatters.formatBytes(bytes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                if (release.releaseNotes.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = release.releaseNotes,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .heightIn(max = 220.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(14.dp),
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "A new GitHub release (${release.releaseTitle}) is ready to download.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onSkipVersion) {
+                        Text("Skip v${release.versionName}")
+                    }
+                    if (release.apkDownloadUrl != null) {
+                        TextButton(onClick = onViewReleaseNotes) {
+                            Text("GitHub Page")
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDownload) {
+                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (release.apkDownloadUrl != null) "Download APK" else "View Release")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Later")
+            }
+        },
+    )
 }

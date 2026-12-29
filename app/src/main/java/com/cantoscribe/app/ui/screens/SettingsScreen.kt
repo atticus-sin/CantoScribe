@@ -11,15 +11,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,17 +45,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.cantoscribe.app.BuildConfig
 import com.cantoscribe.app.data.UserSettings
 import com.cantoscribe.app.model.LanguageMode
 import com.cantoscribe.app.model.ScriptMode
+import com.cantoscribe.app.ui.AppUpdateUiState
 import com.cantoscribe.app.ui.components.ConnectedChoiceRow
 import com.cantoscribe.app.ui.components.Formatters
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(
     settings: UserSettings,
     audioCacheBytes: Long,
+    updateState: AppUpdateUiState,
     onLanguageModeChange: (LanguageMode) -> Unit,
     onScriptModeChange: (ScriptMode) -> Unit,
     onEnablePunctuationChange: (Boolean) -> Unit,
@@ -51,6 +68,9 @@ fun SettingsScreen(
     onSaveHistoryChange: (Boolean) -> Unit,
     onNumThreadsChange: (Int) -> Unit,
     onAutoUnloadMinutesChange: (Int) -> Unit,
+    onCheckUpdatesOnStartupChange: (Boolean) -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onShowUpdatePrompt: () -> Unit,
     onUnloadModelsNow: () -> Unit,
     onClearAudioCache: () -> Unit,
     onClearAllHistory: () -> Unit,
@@ -62,17 +82,28 @@ fun SettingsScreen(
     if (showClearHistoryConfirm) {
         AlertDialog(
             onDismissRequest = { showClearHistoryConfirm = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
             title = { Text("Delete all transcripts?") },
             text = { Text("This removes all saved transcript history and cached voice message audio files from this phone.") },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         onClearAllHistory()
                         showClearHistoryConfirm = false
                         Toast.makeText(context, "History cleared", Toast.LENGTH_SHORT).show()
                     },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                 ) {
-                    Text("Delete All", color = MaterialTheme.colorScheme.error)
+                    Text("Delete All")
                 }
             },
             dismissButton = {
@@ -260,6 +291,69 @@ fun SettingsScreen(
             }
         }
 
+        // App Updates via GitHub Releases
+        item(key = "updates_section") {
+            SectionCard(title = "App Updates") {
+                Text(
+                    text = "Installed version: v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                updateState.statusMessage?.let { status ->
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (updateState.availableUpdate != null) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+
+                ToggleRow(
+                    title = "Check GitHub for updates on launch",
+                    subtitle = "Queries atticus-sin/CantoScribe releases when opening the app",
+                    checked = settings.checkUpdatesOnStartup,
+                    onCheckedChange = onCheckUpdatesOnStartupChange,
+                )
+
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (updateState.availableUpdate != null) {
+                        Button(
+                            onClick = onShowUpdatePrompt,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Upgrade to ${updateState.availableUpdate.tagName}")
+                        }
+                    } else {
+                        FilledTonalButton(
+                            onClick = onCheckForUpdates,
+                            enabled = !updateState.isChecking,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            if (updateState.isChecking) {
+                                ContainedLoadingIndicator(modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Checking…")
+                            } else {
+                                Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Check for Updates")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         item { Spacer(Modifier.height(24.dp)) }
     }
 }
@@ -317,6 +411,20 @@ private fun ToggleRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            thumbContent = if (checked) {
+                {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                }
+            } else {
+                null
+            },
+        )
     }
 }

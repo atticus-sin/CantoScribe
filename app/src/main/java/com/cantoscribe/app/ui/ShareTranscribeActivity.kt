@@ -9,12 +9,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -36,18 +38,19 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SplitButtonDefaults
@@ -65,6 +68,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -449,6 +453,11 @@ private fun ShareOverlaySheet(
                                 }
                             },
                             trailingButton = {
+                                val chevronRotation by animateFloatAsState(
+                                    targetValue = if (splitMenuOpen) 180f else 0f,
+                                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                    label = "splitChevronRotation",
+                                )
                                 Box {
                                     SplitButtonDefaults.TrailingButton(
                                         checked = splitMenuOpen,
@@ -457,45 +466,79 @@ private fun ShareOverlaySheet(
                                         Icon(
                                             imageVector = Icons.Rounded.ExpandMore,
                                             contentDescription = "More copy and share options",
+                                            modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
                                         )
                                     }
-                                    DropdownMenu(
+                                    DropdownMenuPopup(
                                         expanded = splitMenuOpen,
                                         onDismissRequest = { splitMenuOpen = false },
                                     ) {
-                                        DropdownMenuItem(
-                                            text = { Text("Share transcript") },
-                                            leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
-                                            onClick = {
-                                                splitMenuOpen = false
-                                                Formatters.shareText(context, item.text)
-                                            },
-                                        )
-                                        if (item.segments.size > 1) {
+                                        val hasTimestamps = item.segments.size > 1
+                                        DropdownMenuGroup(
+                                            shapes = MenuDefaults.groupShape(index = 0, count = 2),
+                                        ) {
                                             DropdownMenuItem(
-                                                text = { Text("Copy with timestamps") },
-                                                leadingIcon = { Icon(Icons.Rounded.Schedule, contentDescription = null) },
                                                 onClick = {
                                                     splitMenuOpen = false
-                                                    val stamped = item.segments.joinToString("\n") {
-                                                        "[${Formatters.formatDurationMs(it.startMs)}] ${it.text}"
-                                                    }
-                                                    Formatters.copyToClipboard(context, stamped)
-                                                    copiedManually = true
-                                                    Toast.makeText(context, "Copied with timestamps", Toast.LENGTH_SHORT).show()
+                                                    Formatters.shareText(context, item.text)
+                                                },
+                                                text = { Text("Share transcript") },
+                                                shape = if (hasTimestamps) {
+                                                    MenuDefaults.leadingItemShape
+                                                } else {
+                                                    MenuDefaults.standaloneItemShape
+                                                },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        Icons.Rounded.Share,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                                    )
+                                                },
+                                            )
+                                            if (hasTimestamps) {
+                                                DropdownMenuItem(
+                                                    onClick = {
+                                                        splitMenuOpen = false
+                                                        val stamped = item.segments.joinToString("\n") {
+                                                            "[${Formatters.formatDurationMs(it.startMs)}] ${it.text}"
+                                                        }
+                                                        Formatters.copyToClipboard(context, stamped)
+                                                        copiedManually = true
+                                                        Toast.makeText(context, "Copied with timestamps", Toast.LENGTH_SHORT).show()
+                                                    },
+                                                    text = { Text("Copy with timestamps") },
+                                                    shape = MenuDefaults.trailingItemShape,
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            Icons.Rounded.Schedule,
+                                                            contentDescription = null,
+                                                            modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                                        )
+                                                    },
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+                                        DropdownMenuGroup(
+                                            shapes = MenuDefaults.groupShape(index = 1, count = 2),
+                                        ) {
+                                            DropdownMenuItem(
+                                                onClick = {
+                                                    splitMenuOpen = false
+                                                    onOpenMainApp()
+                                                },
+                                                text = { Text("Open in CantoScribe") },
+                                                shape = MenuDefaults.standaloneItemShape,
+                                                leadingIcon = {
+                                                    Icon(
+                                                        Icons.AutoMirrored.Rounded.OpenInNew,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                                    )
                                                 },
                                             )
                                         }
-                                        DropdownMenuItem(
-                                            text = { Text("Open in CantoScribe") },
-                                            leadingIcon = {
-                                                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null)
-                                            },
-                                            onClick = {
-                                                splitMenuOpen = false
-                                                onOpenMainApp()
-                                            },
-                                        )
                                     }
                                 }
                             },
@@ -514,7 +557,7 @@ private fun ShareOverlaySheet(
                             }
                         }
 
-                        IconButton(onClick = onOpenMainApp) {
+                        FilledTonalIconButton(onClick = onOpenMainApp) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                                 contentDescription = "Open CantoScribe",
