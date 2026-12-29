@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist soundwave + speech bubble emblem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,34 C30,28.5 34.5,24 40,24 L68,24 C73.5,24 78,28.5 78,34 L78,60 C78,65.5 73.5,70 68,70 L50,70 L38,80 L38,70 C33.5,69.5 30,65.2 30,60 Z" />
+    <!-- Soundwave bars inside bubble -->
+    <path
+        android:fillColor="#0F5C5C"
+        android:pathData="M42,42 L45.5,42 C46.6,42 47.5,42.9 47.5,44 L47.5,50 C47.5,51.1 46.6,52 45.5,52 L42,52 C40.9,52 40,51.1 40,50 L40,44 C40,42.9 40.9,42 42,42 Z" />
+    <path
+        android:fillColor="#0F5C5C"
+        android:pathData="M52.25,35 L55.75,35 C56.85,35 57.75,35.9 57.75,37 L57.75,57 C57.75,58.1 56.85,59 55.75,59 L52.25,59 C51.15,59 50.25,58.1 50.25,57 L50.25,37 C50.25,35.9 51.15,35 52.25,35 Z" />
+    <path
+        android:fillColor="#0F5C5C"
+        android:pathData="M62.5,40 L66,40 C67.1,40 68,40.9 68,42 L68,52 C68,53.1 67.1,54 66,54 L62.5,54 C61.4,54 60.5,53.1 60.5,52 L60.5,42 C60.5,40.9 61.4,40 62.5,40 Z" />
+</vector>
