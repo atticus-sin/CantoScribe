@@ -5,7 +5,8 @@ import openccjava.OpenCC
 
 /**
  * Post-processes raw ASR output for Hong Kong Cantonese + English code-switching:
- * 1. Strips special model control tokens (e.g. SenseVoice <|yue|><|NEUTRAL|><|Speech|>).
+ * 1. Strips special model control tokens (e.g. SenseVoice <|yue|><|NEUTRAL|><|Speech|> and
+ *    Qwen3-ASR `language Cantonese<asr_text>` metadata prefixes).
  * 2. Optionally runs CT-Transformer punctuation restoration on raw Simplified+English text.
  * 3. Converts Simplified Chinese runs to Hong Kong Traditional Chinese (OpenCC s2hk) while
  *    leaving English words, acronyms, and numbers completely untouched.
@@ -14,6 +15,9 @@ import openccjava.OpenCC
 object TextPostProcessor {
 
     private val specialTagRegex = Regex("<\\|[^|>]+\\|>")
+    private val qwenAsrPrefixRegex = Regex("(?i)\\blanguage\\s+[^<>\\r\\n]{1,40}<asr_text>")
+    private val qwenLanguageCaptureRegex = Regex("(?i)\\blanguage\\s+([^<>\\r\\n]{1,40})<asr_text>")
+    private val asrTextTagRegex = Regex("(?i)</?asr_text>")
     private val multiSpaceRegex = Regex("[ \\t]{2,}")
     private val spaceBeforeCjkPunctRegex = Regex("\\s+([，。！？；：、）》」』】])")
     private val spaceAfterOpenCjkPunctRegex = Regex("([（《「『【])\\s+")
@@ -24,7 +28,22 @@ object TextPostProcessor {
     private val openCcLock = Any()
 
     fun stripModelTags(raw: String): String {
-        return specialTagRegex.replace(raw, "").trim()
+        var cleaned = specialTagRegex.replace(raw, "")
+        cleaned = qwenAsrPrefixRegex.replace(cleaned, "")
+        cleaned = asrTextTagRegex.replace(cleaned, "")
+        return cleaned.trim()
+    }
+
+    fun extractModelLanguage(raw: String): String {
+        val match = qwenLanguageCaptureRegex.find(raw) ?: return ""
+        val label = match.groupValues[1].trim()
+        return when (label.lowercase()) {
+            "", "none" -> ""
+            "cantonese", "yue" -> "yue"
+            "english", "en" -> "en"
+            "chinese", "mandarin", "zh" -> "zh"
+            else -> label.lowercase()
+        }
     }
 
     fun formatTranscript(

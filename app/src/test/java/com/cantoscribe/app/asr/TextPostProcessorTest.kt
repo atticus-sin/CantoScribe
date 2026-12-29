@@ -57,4 +57,31 @@ class TextPostProcessorTest {
         )
         assertEquals("今日去铜锣湾开会 prepare 个 deck", result)
     }
+
+    @Test
+    fun stripsQwen3AsrLanguagePrefix() {
+        val raw = "language Cantonese<asr_text>好啊，好啊，而家即刻试下佢先，download 紧啊！"
+        assertEquals(
+            "好啊，好啊，而家即刻试下佢先，download 紧啊！",
+            TextPostProcessor.stripModelTags(raw),
+        )
+        assertEquals(
+            "好啊，好啊，而家即刻試下佢先，download 緊啊！",
+            TextPostProcessor.formatTranscript(raw, ScriptMode.HK_TRADITIONAL),
+        )
+        assertEquals("yue", TextPostProcessor.extractModelLanguage(raw))
+    }
+
+    @Test
+    fun stripsQwen3AsrVariantsAndPreservesNormalLanguageWord() {
+        assertEquals("", TextPostProcessor.stripModelTags("language None<asr_text>"))
+        assertEquals("", TextPostProcessor.extractModelLanguage("language None<asr_text>"))
+        assertEquals("Hello world", TextPostProcessor.stripModelTags("<|im_start|>language English<asr_text>Hello world<|im_end|>"))
+        assertEquals("en", TextPostProcessor.extractModelLanguage("language English<asr_text>Hello world"))
+        assertEquals("好啊", TextPostProcessor.stripModelTags("<asr_text>好啊</asr_text>"))
+        assertEquals(
+            "This language is Cantonese",
+            TextPostProcessor.stripModelTags("This language is Cantonese"),
+        )
+    }
 }

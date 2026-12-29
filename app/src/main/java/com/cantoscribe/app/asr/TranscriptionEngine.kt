@@ -165,8 +165,11 @@ class TranscriptionEngine(
                 }
 
                 val rawPiece = TextPostProcessor.stripModelTags(result.text)
-                if (detectedLang.isBlank() && result.lang.isNotBlank()) {
-                    detectedLang = result.lang.replace("<|", "").replace("|>", "")
+                val chunkLang = result.lang.replace("<|", "").replace("|>", "").ifBlank {
+                    TextPostProcessor.extractModelLanguage(result.text)
+                }
+                if (detectedLang.isBlank() && chunkLang.isNotBlank()) {
+                    detectedLang = chunkLang
                 }
 
                 if (rawPiece.isNotBlank()) {
@@ -181,7 +184,7 @@ class TranscriptionEngine(
                             startMs = chunk.startMs,
                             endMs = chunk.endMs,
                             text = formattedPiece,
-                            detectedLang = result.lang.replace("<|", "").replace("|>", ""),
+                            detectedLang = chunkLang,
                         )
                     )
                 }
