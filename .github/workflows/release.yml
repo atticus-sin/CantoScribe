@@ -1,0 +1,61 @@
+name: Build & Release APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK (API 37)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 17 platform and build-tools
+        run: |
+          yes | sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests & build arm64-v8a debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Prepare APK asset
+        run: |
+          VERSION="${GITHUB_REF_NAME:-manual}"
+          cp app/build/outputs/apk/debug/app-debug.apk "CantoScribe-${VERSION}-arm64-v8a-debug.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CantoScribe-arm64-v8a-debug
+          path: CantoScribe-*-arm64-v8a-debug.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "CantoScribe ${{ github.ref_name }} (Pixel 11 Pro XL / M3 Expressive)"
+          body: |
+            On-device Cantonese (HK spoken + English code-switching) & English voice message transcriber for Pixel 11 Pro XL.
+
+            ### Install
+            Download `CantoScribe-${{ github.ref_name }}-arm64-v8a-debug.apk` on your Pixel 11 Pro XL and open it to install, then open the **Models** tab to download SenseVoice Cantonese and/or Qwen3-ASR 0.6B / 1.7B.
+          files: CantoScribe-*-arm64-v8a-debug.apk
