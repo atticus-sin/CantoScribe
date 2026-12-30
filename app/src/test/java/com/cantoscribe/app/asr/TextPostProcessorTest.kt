@@ -29,7 +29,7 @@ class TextPostProcessorTest {
 
     @Test
     fun preservesPureEnglishTextUntouched() {
-        val raw = "Hey, can we push the Pixel 11 Pro XL release to 3:30 PM?"
+        val raw = "Hey, can we push the app release to 3:30 PM?"
         val result = TextPostProcessor.formatTranscript(
             rawText = raw,
             scriptMode = ScriptMode.HK_TRADITIONAL,

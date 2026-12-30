@@ -118,7 +118,7 @@ class AudioImporter(private val context: Context) {
                 "signal" in haystack || "thoughtcrime.securesms" in haystack -> "Signal"
                 "telegram" in haystack || "org.telegram" in haystack -> "Telegram"
                 "tencent.mm" in haystack || "wechat" in haystack -> "WeChat"
-                "recorder" in haystack -> "Pixel Recorder"
+                "recorder" in haystack -> "Recorder"
                 "line" in haystack && "naver" in haystack -> "LINE"
                 "discord" in haystack -> "Discord"
                 else -> "Voice Note"
