@@ -218,7 +218,7 @@ private fun CantoScribeMainScreen(
             "${transcripts.size} saved · ${settings.selectedModel.shortName}"
         },
         "$installedAsrCount of ${AsrModelSpec.entries.size} models ready offline",
-        "Pixel 11 Pro XL · ${settings.numThreads} CPU threads",
+        "On-device · ${settings.numThreads} CPU threads",
     )
 
     Scaffold(

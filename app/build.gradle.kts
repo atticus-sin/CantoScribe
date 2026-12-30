@@ -13,12 +13,12 @@ android {
         applicationId = "com.cantoscribe.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.1.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Target 64-bit ARM (Pixel 11 Pro XL / Tensor G6) for lean APK size
+        // Target 64-bit ARM (arm64-v8a) for lean APK size
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
@@ -64,7 +64,7 @@ android {
 
     packaging {
         jniLibs {
-            // Required for 16 KB ELF page-size alignment on Android 15/16/17 (Pixel 11 Pro XL)
+            // Required for 16 KB ELF page-size alignment on Android 15+
             useLegacyPackaging = false
         }
         resources {

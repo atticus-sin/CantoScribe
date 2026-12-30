@@ -597,7 +597,7 @@ private fun FirstRunDownloadCard(
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = "CantoScribe runs 100% locally on your Pixel with zero cloud upload. Download once and this voice note transcribes automatically.",
+                text = "CantoScribe runs 100% locally on your device with zero cloud upload. Download once and this voice note transcribes automatically.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )

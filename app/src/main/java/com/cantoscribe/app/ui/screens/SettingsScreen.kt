@@ -201,7 +201,7 @@ fun SettingsScreen(
             }
         }
 
-        // Pixel Tensor G6 / RAM Tuning
+        // On-Device CPU / RAM Tuning
         item(key = "hw_section") {
             SectionCard(title = "On-Device Hardware Tuning") {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -217,7 +217,7 @@ fun SettingsScreen(
                         )
                     }
                     Text(
-                        text = "4 threads is optimal on Tensor G6 (Pixel 11 Pro XL) for speed without throttling.",
+                        text = "4 threads offers a good balance of speed and efficiency without throttling.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

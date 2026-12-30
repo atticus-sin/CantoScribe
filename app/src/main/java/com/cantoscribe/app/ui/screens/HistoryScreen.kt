@@ -208,7 +208,7 @@ fun HistoryScreen(
                             )
                         }
                         Text(
-                            text = "Download SenseVoice Cantonese (~166 MB, instant) or Qwen3-ASR 1.7B (~2.3 GB, top HK Kongish accuracy). Runs 100% locally on Tensor G6.",
+                            text = "Download SenseVoice Cantonese (~166 MB, instant) or Qwen3-ASR 1.7B (~2.3 GB, top HK Kongish accuracy). Runs 100% locally on your device.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
